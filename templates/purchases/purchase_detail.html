@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Purchase #{{ purchase.pk }} | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Purchase Details{% endblock %}
+
+{% block content %}
+<div class="purchase-detail-page">
+
+    <div class="purchase-detail-header">
+        <div>
+            <span class="purchase-detail-eyebrow">PURCHASE MANAGEMENT</span>
+            <h1>Purchase #{{ purchase.pk }}</h1>
+            <p>Review invoice information, purchased medicines and stock receiving details.</p>
+        </div>
+        <a href="{% url 'purchases:purchase_list' %}" class="purchase-detail-back">Back to Purchases</a>
+    </div>
+
+    <section class="purchase-detail-overview">
+        <div class="purchase-detail-info">
+            <span class="purchase-detail-label">SUPPLIER</span>
+            <strong>{{ purchase.supplier.name }}</strong>
+            <small>{{ purchase.supplier.contact_person|default:"Supplier contact not provided" }}</small>
+        </div>
+        <div class="purchase-detail-info">
+            <span class="purchase-detail-label">SUPPLIER INVOICE</span>
+            <strong>{{ purchase.invoice_number|default:"Not provided" }}</strong>
+            <small>Internal reference: #{{ purchase.pk }}</small>
+        </div>
+        <div class="purchase-detail-info">
+            <span class="purchase-detail-label">PURCHASE DATE</span>
+            <strong>{{ purchase.purchase_date|date:"d M Y" }}</strong>
+            <small>Recorded in pharmacy system</small>
+        </div>
+        <div class="purchase-detail-info">
+            <span class="purchase-detail-label">STATUS</span>
+            {% if purchase.status == "POSTED" %}
+                <span class="purchase-detail-status posted">Posted</span>
+                <small>Stock has been received</small>
+            {% elif purchase.status == "DRAFT" %}
+                <span class="purchase-detail-status draft">Draft</span>
+                <small>Stock has not been received</small>
+            {% else %}
+                <span class="purchase-detail-status cancelled">Cancelled</span>
+                <small>Not available for stock receiving</small>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="purchase-detail-panel">
+        <div class="purchase-detail-panel-heading">
+            <div>
+                <h2>Purchased Medicines</h2>
+                <p>Medicine quantities, packaging, batch information and purchase costs.</p>
+            </div>
+            <span class="purchase-detail-item-count">{{ items|length }} items</span>
+        </div>
+
+        <div class="purchase-detail-table-wrap">
+            <table class="purchase-detail-table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Packaging</th>
+                        <th>Quantity</th>
+                        <th>Cost / Pack</th>
+                        <th>Batch Number</th>
+                        <th>Expiry Date</th>
+                        <th>Line Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <strong class="purchase-detail-medicine">{{ item.medicine.name }}</strong>
+                            <small>{{ item.medicine.generic_name|default:"" }} {{ item.medicine.strength|default:"" }}</small>
+                        </td>
+                        <td>{{ item.medicine_unit.name }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>Rs. {{ item.purchase_unit_cost|floatformat:2 }}</td>
+                        <td>{{ item.batch_number }}</td>
+                        <td>{{ item.expiry_date|date:"d M Y" }}</td>
+                        <td class="purchase-detail-line-total">Rs. {{ item.line_total|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="purchase-detail-empty">No medicines have been added to this purchase.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="purchase-detail-total">
+            <span>Invoice Total</span>
+            <strong>Rs. {{ purchase.total_amount|floatformat:2 }}</strong>
+        </div>
+    </section>
+
+    {% if purchase.notes %}
+    <section class="purchase-detail-notes">
+        <strong>Purchase Notes</strong>
+        <p>{{ purchase.notes|linebreaksbr }}</p>
+    </section>
+    {% endif %}
+
+    {% if purchase.status == "POSTED" %}
+    <div class="purchase-detail-notice success">
+        <strong>Stock successfully received</strong>
+        <p>This purchase has been posted. Its inventory batches and stock ledger entries have been recorded.</p>
+        {% if purchase.posted_at %}
+        <small>Posted on {{ purchase.posted_at|date:"d M Y, h:i A" }}</small>
+        {% endif %}
+    </div>
+    {% elif purchase.status == "DRAFT" %}
+    <div class="purchase-detail-notice warning">
+        <div>
+            <strong>Stock has not been received yet</strong>
+            <p>Posting this purchase will create inventory batches and record stock movements. This action should only be performed after checking the received goods and invoice details.</p>
+        </div>
+        <form method="post" onsubmit="return confirm('Confirm that you have checked this invoice and received these medicines. Post this purchase and add the stock to inventory?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="post">
+            <button type="submit" class="purchase-detail-post-button">Post Purchase & Receive Stock</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="purchase-detail-notice cancelled-notice">
+        <strong>This purchase is cancelled.</strong>
+        <p>No stock can be received through this invoice.</p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+{% block title %}New Purchase | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Create Purchase{% endblock %}
+
+{% block content %}
+<div class="purchase-page purchase-create-page">
+    <div class="purchase-heading">
+        <div>
+            <span class="purchase-eyebrow">INVENTORY MANAGEMENT</span>
+            <h1>Create New Purchase</h1>
+            <p>Record supplier invoices, purchase costs and medicine batches.</p>
+        </div>
+        <div class="purchase-heading-actions">
+            <a href="{% url 'purchases:purchase_list' %}" class="purchase-secondary-button">Back to Purchases</a>
+        </div>
+    </div>
+
+    <form method="post" id="purchase-form" data-units-url="{% url 'purchases:medicine_units_json' %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <section class="purchase-panel">
+            <div class="purchase-panel-heading">
+                <div>
+                    <h2>Purchase Information</h2>
+                    <p>Choose the supplier and enter invoice details.</p>
+                </div>
+                <span class="purchase-step-badge">01</span>
+            </div>
+
+            <div class="purchase-create-body">
+                <div class="purchase-create-grid">
+                    <div class="purchase-field purchase-supplier-field">
+                        {{ form.supplier.label_tag }}
+                        <div class="purchase-supplier-control">
+                            {{ form.supplier }}
+                            <button type="button" class="purchase-secondary-button" id="open-supplier-modal">+ Add Supplier</button>
+                        </div>
+                        {{ form.supplier.errors }}
+                    </div>
+
+                    <div class="purchase-field">
+                        {{ form.invoice_number.label_tag }}
+                        {{ form.invoice_number }}
+                        {{ form.invoice_number.errors }}
+                    </div>
+
+                    <div class="purchase-field">
+                        {{ form.purchase_date.label_tag }}
+                        {{ form.purchase_date }}
+                        {{ form.purchase_date.errors }}
+                    </div>
+
+                    <div class="purchase-field purchase-notes-field">
+                        {{ form.notes.label_tag }}
+                        {{ form.notes }}
+                        {{ form.notes.errors }}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="purchase-panel">
+            <div class="purchase-panel-heading">
+                <div>
+                    <h2>Purchase Items</h2>
+                    <p>Add each medicine with its packaging, purchase cost and batch details.</p>
+                </div>
+                <span class="purchase-step-badge">02</span>
+            </div>
+
+            <div class="purchase-items-toolbar">
+                <div>
+                    <strong>Medicine entries</strong>
+                    <span>Enter the cost for the selected purchase packaging.</span>
+                </div>
+                <button type="button" class="purchase-primary-button" id="add-item">+ Add Medicine</button>
+            </div>
+
+            {{ formset.management_form }}
+            {{ formset.non_form_errors }}
+
+            <div class="purchase-items-scroll">
+                <table class="purchase-entry-table">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Packaging</th>
+                            <th>Quantity</th>
+                            <th>Cost / Pack (Rs.)</th>
+                            <th>Batch No.</th>
+                            <th>Manufactured</th>
+                            <th>Expiry</th>
+                            <th>Line Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="purchase-items">
+                        {% for item_form in formset %}
+                        <tr class="purchase-item-row">
+                            {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                            <td class="purchase-medicine-cell">
+                                {{ item_form.medicine }}
+                                {{ item_form.medicine.errors }}
+                            </td>
+                            <td>
+                                {{ item_form.medicine_unit }}
+                                {{ item_form.medicine_unit.errors }}
+                            </td>
+                            <td>
+                                {{ item_form.quantity }}
+                                {{ item_form.quantity.errors }}
+                            </td>
+                            <td>
+                                {{ item_form.purchase_unit_cost }}
+                                {{ item_form.purchase_unit_cost.errors }}
+                            </td>
+                            <td>
+                                {{ item_form.batch_number }}
+                                {{ item_form.batch_number.errors }}
+                            </td>
+                            <td>
+                                {{ item_form.manufacturing_date }}
+                                {{ item_form.manufacturing_date.errors }}
+                            </td>
+                            <td>
+                                {{ item_form.expiry_date }}
+                                {{ item_form.expiry_date.errors }}
+                            </td>
+                            <td class="purchase-line-total">Rs. 0.00</td>
+                            <td>
+                                <span class="purchase-delete-input">{{ item_form.DELETE }}</span>
+                                <button type="button" class="purchase-remove-button remove-item" title="Remove this medicine">?</button>
+                            </td>
+                        </tr>
+                        {% if item_form.non_field_errors %}
+                        <tr><td colspan="9">{{ item_form.non_field_errors }}</td></tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <template id="empty-item-form">
+                <tr class="purchase-item-row">
+                    {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                    <td class="purchase-medicine-cell">{{ formset.empty_form.medicine }}</td>
+                    <td>{{ formset.empty_form.medicine_unit }}</td>
+                    <td>{{ formset.empty_form.quantity }}</td>
+                    <td>{{ formset.empty_form.purchase_unit_cost }}</td>
+                    <td>{{ formset.empty_form.batch_number }}</td>
+                    <td>{{ formset.empty_form.manufacturing_date }}</td>
+                    <td>{{ formset.empty_form.expiry_date }}</td>
+                    <td class="purchase-line-total">Rs. 0.00</td>
+                    <td>
+                        <span class="purchase-delete-input">{{ formset.empty_form.DELETE }}</span>
+                        <button type="button" class="purchase-remove-button remove-item" title="Remove this medicine">?</button>
+                    </td>
+                </tr>
+            </template>
+
+            <div class="purchase-total-area">
+                <div class="purchase-total-note">
+                    <strong>Purchase invoice total</strong>
+                    <span>Automatically calculated from all active medicine entries.</span>
+                </div>
+                <div class="purchase-grand-total" id="purchase-grand-total">Rs. 0.00</div>
+            </div>
+        </section>
+
+        <div class="purchase-create-actions">
+            <a href="{% url 'purchases:purchase_list' %}" class="purchase-secondary-button">Cancel</a>
+            <button type="submit" class="purchase-primary-button">Save Purchase Draft</button>
+        </div>
+    </form>
+</div>
+
+<div id="supplier-modal" class="purchase-modal" aria-hidden="true">
+    <div class="purchase-modal-card">
+        <div class="purchase-modal-heading">
+            <div>
+                <span class="purchase-eyebrow">SUPPLIER DIRECTORY</span>
+                <h2>Add New Supplier</h2>
+                <p>The new supplier will be selected automatically.</p>
+            </div>
+            <button type="button" class="purchase-modal-close" id="close-supplier-modal">?</button>
+        </div>
+        <form id="quick-supplier-form">
+            {% csrf_token %}
+            {{ supplier_form.as_p }}
+            <div id="supplier-form-errors" class="purchase-modal-errors"></div>
+            <div class="purchase-modal-actions">
+                <button type="button" class="purchase-secondary-button" id="cancel-supplier-modal">Cancel</button>
+                <button type="submit" class="purchase-primary-button" id="save-supplier">Save Supplier</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById("purchase-form");
+    const rows = document.getElementById("purchase-items");
+    const totalForms = document.querySelector('[name="items-TOTAL_FORMS"]');
+    const emptyTemplate = document.getElementById("empty-item-form");
+    const grandTotal = document.getElementById("purchase-grand-total");
+    const unitsUrl = form.dataset.unitsUrl;
+
+    function money(value) {
+        return "Rs. " + value.toLocaleString("en-PK", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function calculateTotals() {
+        let invoiceTotal = 0;
+
+        rows.querySelectorAll(".purchase-item-row").forEach(row => {
+            if (row.style.display === "none") return;
+
+            const deleteInput = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+            if (deleteInput && deleteInput.checked) return;
+
+            const quantity = parseFloat(row.querySelector('[name$="-quantity"]')?.value) || 0;
+            const cost = parseFloat(row.querySelector('[name$="-purchase_unit_cost"]')?.value) || 0;
+            const lineTotal = quantity * cost;
+
+            row.querySelector(".purchase-line-total").textContent = money(lineTotal);
+            invoiceTotal += lineTotal;
+        });
+
+        grandTotal.textContent = money(invoiceTotal);
+    }
+
+    async function loadMedicineUnits(medicineSelect, selectedUnitId = "") {
+        const row = medicineSelect.closest("tr");
+        const unitSelect = row.querySelector('select[name$="-medicine_unit"]');
+        const medicineId = medicineSelect.value;
+
+        unitSelect.innerHTML = '<option value="">Loading packaging...</option>';
+        unitSelect.disabled = true;
+
+        if (!medicineId) {
+            unitSelect.innerHTML = '<option value="">Select medicine first</option>';
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                unitsUrl + "?medicine_id=" + encodeURIComponent(medicineId),
+                {headers: {"X-Requested-With": "XMLHttpRequest"}}
+            );
+
+            if (!response.ok) throw new Error("Unable to load packaging.");
+
+            const data = await response.json();
+            unitSelect.innerHTML = '<option value="">Select packaging</option>';
+
+            data.units.forEach(unit => {
+                const option = new Option(
+                    unit.name + " (" + unit.conversion_factor + " base units)",
+                    unit.id
+                );
+                unitSelect.add(option);
+            });
+
+            if (selectedUnitId) unitSelect.value = selectedUnitId;
+            unitSelect.disabled = false;
+        } catch (error) {
+            unitSelect.innerHTML = '<option value="">Could not load packaging</option>';
+            console.error(error);
+        }
+    }
+
+    rows.addEventListener("change", function (event) {
+        if (event.target.matches('select[name$="-medicine"]')) {
+            loadMedicineUnits(event.target);
+        }
+    });
+
+    rows.addEventListener("input", function (event) {
+        if (
+            event.target.matches('input[name$="-quantity"]') ||
+            event.target.matches('input[name$="-purchase_unit_cost"]')
+        ) {
+            calculateTotals();
+        }
+    });
+
+    document.getElementById("add-item").addEventListener("click", function () {
+        const index = Number(totalForms.value);
+        const html = emptyTemplate.innerHTML.replaceAll("__prefix__", index);
+        rows.insertAdjacentHTML("beforeend", html);
+        totalForms.value = index + 1;
+        calculateTotals();
+    });
+
+    rows.addEventListener("click", function (event) {
+        const button = event.target.closest(".remove-item");
+        if (!button) return;
+
+        const row = button.closest("tr");
+        const deleteInput = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+
+        if (deleteInput) {
+            deleteInput.checked = true;
+            row.style.display = "none";
+        } else {
+            row.remove();
+        }
+
+        calculateTotals();
+    });
+
+    rows.querySelectorAll('select[name$="-medicine"]').forEach(select => {
+        if (select.value) {
+            const existingUnit = select.closest("tr").querySelector('select[name$="-medicine_unit"]');
+            const selectedId = existingUnit.value;
+            loadMedicineUnits(select, selectedId);
+        } else {
+            const unitSelect = select.closest("tr").querySelector('select[name$="-medicine_unit"]');
+            unitSelect.innerHTML = '<option value="">Select medicine first</option>';
+        }
+    });
+
+    calculateTotals();
+
+    const modal = document.getElementById("supplier-modal");
+    const supplierSelect = document.getElementById("id_supplier");
+    const supplierForm = document.getElementById("quick-supplier-form");
+    const errorsBox = document.getElementById("supplier-form-errors");
+    const saveButton = document.getElementById("save-supplier");
+
+    function openModal() {
+        modal.style.display = "flex";
+        modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeModal() {
+        modal.style.display = "none";
+        modal.setAttribute("aria-hidden", "true");
+        errorsBox.textContent = "";
+    }
+
+    document.getElementById("open-supplier-modal").addEventListener("click", openModal);
+    document.getElementById("close-supplier-modal").addEventListener("click", closeModal);
+    document.getElementById("cancel-supplier-modal").addEventListener("click", closeModal);
+
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) closeModal();
+    });
+
+    supplierForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        errorsBox.textContent = "";
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        try {
+            const response = await fetch("{% url 'purchases:supplier_quick_add' %}", {
+                method: "POST",
+                body: new FormData(supplierForm),
+                headers: {"X-Requested-With": "XMLHttpRequest"}
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                const errorMessages = [];
+                Object.entries(data.errors || {}).forEach(([field, errors]) => {
+                    errors.forEach(error => errorMessages.push(field + ": " + error.message));
+                });
+                errorsBox.textContent = errorMessages.join(" | ") || "Unable to save supplier.";
+                return;
+            }
+
+            supplierSelect.add(new Option(data.name, data.id, true, true));
+            supplierSelect.value = data.id;
+            supplierForm.reset();
+            closeModal();
+        } catch (error) {
+            errorsBox.textContent = "An unexpected error occurred. Please try again.";
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = "Save Supplier";
+        }
+    });
+})();
+</script>
+{% endblock %}

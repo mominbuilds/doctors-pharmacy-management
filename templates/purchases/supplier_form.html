@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{% if supplier %}Edit Supplier{% else %}Add Supplier{% endif %} | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Supplier Management{% endblock %}
+
+{% block content %}
+<div class="supplier-form-page">
+
+    <div class="supplier-form-header">
+        <div>
+            <span class="supplier-eyebrow">SUPPLIER MANAGEMENT</span>
+            <h1>{% if supplier %}Edit Supplier{% else %}Add New Supplier{% endif %}</h1>
+            <p>{% if supplier %}Update the supplier's contact and business information.{% else %}Register a supplier to use when recording pharmacy purchases.{% endif %}</p>
+        </div>
+        <a href="{% url 'purchases:supplier_list' %}" class="supplier-back-link">Back to Suppliers</a>
+    </div>
+
+    <form method="post" class="supplier-edit-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="supplier-form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <section class="supplier-form-card">
+            <div class="supplier-form-section-heading">
+                <div>
+                    <h2>Basic Information</h2>
+                    <p>Enter the supplier's business and contact details.</p>
+                </div>
+            </div>
+
+            <div class="supplier-form-grid">
+                <div class="supplier-input-group">
+                    <label for="{{ form.name.id_for_label }}">Supplier Name <span>*</span></label>
+                    {{ form.name }}
+                    {% for error in form.name.errors %}<small class="supplier-input-error">{{ error }}</small>{% endfor %}
+                </div>
+
+                <div class="supplier-input-group">
+                    <label for="{{ form.contact_person.id_for_label }}">Contact Person</label>
+                    {{ form.contact_person }}
+                    {% for error in form.contact_person.errors %}<small class="supplier-input-error">{{ error }}</small>{% endfor %}
+                </div>
+
+                <div class="supplier-input-group">
+                    <label for="{{ form.phone.id_for_label }}">Phone Number</label>
+                    {{ form.phone }}
+                    {% for error in form.phone.errors %}<small class="supplier-input-error">{{ error }}</small>{% endfor %}
+                </div>
+
+                <div class="supplier-input-group">
+                    <label for="{{ form.email.id_for_label }}">Email Address</label>
+                    {{ form.email }}
+                    {% for error in form.email.errors %}<small class="supplier-input-error">{{ error }}</small>{% endfor %}
+                </div>
+
+                <div class="supplier-input-group supplier-input-full">
+                    <label for="{{ form.address.id_for_label }}">Business Address</label>
+                    {{ form.address }}
+                    {% for error in form.address.errors %}<small class="supplier-input-error">{{ error }}</small>{% endfor %}
+                </div>
+
+                <div class="supplier-input-group supplier-input-full">
+                    <label for="{{ form.notes.id_for_label }}">Additional Notes</label>
+                    {{ form.notes }}
+                    {% for error in form.notes.errors %}<small class="supplier-input-error">{{ error }}</small>{% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <section class="supplier-form-card supplier-status-card">
+            <div>
+                <h2>Supplier Status</h2>
+                <p>Inactive suppliers cannot be selected for new purchase invoices.</p>
+            </div>
+            <label class="supplier-checkbox-label">
+                {{ form.is_active }}
+                <span>Active Supplier</span>
+            </label>
+            {% for error in form.is_active.errors %}<small class="supplier-input-error">{{ error }}</small>{% endfor %}
+        </section>
+
+        <div class="supplier-form-footer">
+            <a href="{% url 'purchases:supplier_list' %}" class="supplier-cancel-button">Cancel</a>
+            <button type="submit" class="supplier-primary-button">
+                {% if supplier %}Save Changes{% else %}Save Supplier{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

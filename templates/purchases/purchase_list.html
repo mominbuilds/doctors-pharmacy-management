@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Purchase Management | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Purchase Management{% endblock %}
+
+{% block content %}
+<div class="purchase-page">
+
+    <div class="purchase-heading">
+        <div>
+            <span class="purchase-eyebrow">INVENTORY MANAGEMENT</span>
+            <h1>Purchase Invoices</h1>
+            <p>Manage supplier purchases, invoices and inventory acquisitions.</p>
+        </div>
+
+        <div class="purchase-heading-actions">
+            <a class="purchase-secondary-button" href="{% url 'purchases:supplier_list' %}">
+                Manage Suppliers
+            </a>
+            <a class="purchase-primary-button" href="{% url 'purchases:purchase_create' %}">
+                + New Purchase
+            </a>
+        </div>
+    </div>
+
+    <div class="purchase-summary-grid">
+
+        <div class="purchase-summary-card">
+            <div class="purchase-card-top">
+                <span class="purchase-card-label">Total Invoices</span>
+                <span class="purchase-card-icon">?</span>
+            </div>
+            <div class="purchase-card-value">{{ total_count }}</div>
+            <div class="purchase-card-note">All recorded purchases</div>
+        </div>
+
+        <div class="purchase-summary-card">
+            <div class="purchase-card-top">
+                <span class="purchase-card-label">Total Purchase Value</span>
+                <span class="purchase-card-icon">Rs</span>
+            </div>
+            <div class="purchase-card-value purchase-value">Rs. {{ total_value|floatformat:2 }}</div>
+            <div class="purchase-card-note">Value of all purchase invoices</div>
+        </div>
+
+        <div class="purchase-summary-card">
+            <div class="purchase-card-top">
+                <span class="purchase-card-label">Posted Invoices</span>
+                <span class="purchase-card-icon">?</span>
+            </div>
+            <div class="purchase-card-value">{{ posted_count }}</div>
+            <div class="purchase-card-note">Purchases added to inventory</div>
+        </div>
+
+        <div class="purchase-summary-card">
+            <div class="purchase-card-top">
+                <span class="purchase-card-label">Draft Invoices</span>
+                <span class="purchase-card-icon">?</span>
+            </div>
+            <div class="purchase-card-value">{{ draft_count }}</div>
+            <div class="purchase-card-note">{{ cancelled_count }} cancelled invoices</div>
+        </div>
+
+    </div>
+
+    <section class="purchase-panel">
+
+        <div class="purchase-panel-heading">
+            <div>
+                <h2>Purchase Records</h2>
+                <p>Search and review your supplier invoices.</p>
+            </div>
+            <span class="purchase-record-count">{{ purchases.count }} records</span>
+        </div>
+
+        <form method="get" class="purchase-filter-form">
+
+            <div class="purchase-filter-field purchase-search-field">
+                <label for="purchase-search">Search invoices</label>
+                <input
+                    type="text"
+                    id="purchase-search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Invoice number or supplier name"
+                >
+            </div>
+
+            <div class="purchase-filter-field">
+                <label for="purchase-status">Invoice status</label>
+                <select id="purchase-status" name="status">
+                    <option value="">All statuses</option>
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="purchase-filter-field">
+                <label for="purchase-date-from">From date</label>
+                <input type="date" id="purchase-date-from" name="date_from" value="{{ date_from }}">
+            </div>
+
+            <div class="purchase-filter-field">
+                <label for="purchase-date-to">To date</label>
+                <input type="date" id="purchase-date-to" name="date_to" value="{{ date_to }}">
+            </div>
+
+            <div class="purchase-filter-actions">
+                <button type="submit" class="purchase-apply-button">Apply Filters</button>
+                <a href="{% url 'purchases:purchase_list' %}" class="purchase-reset-button">Reset</a>
+            </div>
+
+        </form>
+
+        <div class="purchase-table-wrapper">
+            <table class="purchase-table">
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th>Supplier</th>
+                        <th>Purchase Date</th>
+                        <th>Invoice Amount</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for purchase in purchases %}
+                    <tr>
+                        <td>
+                            <span class="purchase-invoice-number">
+                                #{{ purchase.invoice_number|default:purchase.pk }}
+                            </span>
+                            <small class="purchase-invoice-id">Record ID: {{ purchase.pk }}</small>
+                        </td>
+
+                        <td>
+                            <span class="purchase-supplier-name">{{ purchase.supplier.name }}</span>
+                        </td>
+
+                        <td>{{ purchase.purchase_date|date:"d M Y" }}</td>
+
+                        <td>
+                            <span class="purchase-amount">Rs. {{ purchase.total_amount|floatformat:2 }}</span>
+                        </td>
+
+                        <td>
+                            {% if purchase.status == "POSTED" %}
+                                <span class="purchase-status-badge status-posted">Posted</span>
+                            {% elif purchase.status == "DRAFT" %}
+                                <span class="purchase-status-badge status-draft">Draft</span>
+                            {% else %}
+                                <span class="purchase-status-badge status-cancelled">Cancelled</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a class="purchase-view-button"
+                               href="{% url 'purchases:purchase_detail' purchase.pk %}">
+                                View Invoice ?
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="purchase-empty-state">
+                                <div class="purchase-empty-icon">?</div>
+                                <h3>No purchase records found</h3>
+                                <p>Try changing your filters or create a new purchase invoice.</p>
+                                <a class="purchase-primary-button"
+                                   href="{% url 'purchases:purchase_create' %}">
+                                    Create Purchase
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+</div>
+{% endblock %}

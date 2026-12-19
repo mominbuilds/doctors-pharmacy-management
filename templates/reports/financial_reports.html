@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Reports | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Financial Reports{% endblock %}
+
+{% block content %}
+<section class="welcome-section">
+    <div>
+        <div class="welcome-eyebrow">FINANCIAL OVERVIEW</div>
+        <h1>Financial Reports</h1>
+        <p>Review pharmacy revenue, collections, outstanding balances and profitability.</p>
+    </div>
+    <div class="welcome-date">{{ start_date|date:"d M Y" }} ? {{ end_date|date:"d M Y" }}</div>
+</section>
+
+<section class="report-period-card">
+    <div class="report-period-top">
+        <div>
+            <h2>Report Period</h2>
+            <p>Select the period for your financial report.</p>
+        </div>
+        <span class="report-current-badge">{{ period_label }}</span>
+    </div>
+
+    <form method="get" id="reportFilterForm">
+        <input type="hidden" name="period" id="reportPeriod" value="{{ period }}">
+
+        <div class="report-period-options">
+            <button type="button" class="report-period-option {% if period == 'today' %}selected{% endif %}" data-period="today">
+                Today
+            </button>
+            <button type="button" class="report-period-option {% if period == 'last_week' %}selected{% endif %}" data-period="last_week">
+                Last Week
+            </button>
+            <button type="button" class="report-period-option {% if period == 'last_month' %}selected{% endif %}" data-period="last_month">
+                Last Month
+            </button>
+            <button type="button" class="report-period-option {% if period == 'last_year' %}selected{% endif %}" data-period="last_year">
+                Last Year
+            </button>
+        </div>
+        <div class="report-manual-range">
+            <div class="report-manual-heading">Custom Date Range</div>
+            <div class="report-manual-fields">
+                <div>
+                    <label for="reportStart">From Date</label>
+                    <input type="date" id="reportStart" name="start"
+                           value="{{ start_date|date:'Y-m-d' }}"
+                           max="{{ today|date:'Y-m-d' }}">
+                </div>
+                <div>
+                    <label for="reportEnd">To Date</label>
+                    <input type="date" id="reportEnd" name="end"
+                           value="{{ end_date|date:'Y-m-d' }}"
+                           max="{{ today|date:'Y-m-d' }}">
+                </div>
+                <button type="button" id="applyCustomRange" class="report-apply-button">
+                    Apply Date Range
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <div class="report-period-summary">
+        <span>REPORTING PERIOD</span>
+        <strong>From {{ start_date|date:"d M Y" }} <span>?</span> To {{ end_date|date:"d M Y" }}</strong>
+    </div>
+</section>
+
+<script>
+(function () {
+    const form = document.getElementById("reportFilterForm");
+    const periodInput = document.getElementById("reportPeriod");
+
+    document.querySelectorAll(".report-period-option").forEach(function (button) {
+        button.addEventListener("click", function () {
+            periodInput.value = button.dataset.period;
+            form.submit();
+        });
+    });
+
+    const start = document.getElementById("reportStart");
+    const end = document.getElementById("reportEnd");
+    const applyCustom = document.getElementById("applyCustomRange");
+    const today = "{{ today|date:'Y-m-d' }}";
+
+    start.max = today;
+    end.max = today;
+    end.min = start.value;
+
+    start.addEventListener("change", function () {
+        end.min = start.value;
+        if (end.value && end.value < start.value) {
+            end.value = start.value;
+        }
+    });
+
+    applyCustom.addEventListener("click", function () {
+        if (!start.value || !end.value ||
+            start.value > end.value || end.value > today) {
+            alert("Please select a valid date range.");
+            return;
+        }
+
+        periodInput.value = "custom";
+        form.submit();
+    });
+})();
+</script>
+<section class="stats-grid">
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Gross Sales</span><span class="stat-icon">?</span></div>
+        <div class="stat-value">Rs. {{ subtotal|floatformat:2 }}</div>
+        <div class="stat-note">{{ sales_count }} completed invoices before discounts</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Discounts</span><span class="stat-icon">%</span></div>
+        <div class="stat-value">Rs. {{ discounts|floatformat:2 }}</div>
+        <div class="stat-note">Discounts given on sales</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Net Sales</span><span class="stat-icon">?</span></div>
+        <div class="stat-value">Rs. {{ net_sales|floatformat:2 }}</div>
+        <div class="stat-note">Revenue after discounts</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Payments Collected</span><span class="stat-icon">?</span></div>
+        <div class="stat-value">Rs. {{ payments_total|floatformat:2 }}</div>
+        <div class="stat-note">{{ payment_count }} payment records received in this period</div>
+    </article>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Cost of Goods Sold</span><span class="stat-icon">?</span></div>
+        <div class="stat-value">Rs. {{ cogs|floatformat:2 }}</div>
+        <div class="stat-note">Actual allocated batch costs</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Gross Profit</span><span class="stat-icon">?</span></div>
+        <div class="stat-value">Rs. {{ gross_profit|floatformat:2 }}</div>
+        <div class="stat-note">Net sales minus cost of goods sold</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Outstanding Balances</span><span class="stat-icon">!</span></div>
+        <div class="stat-value">Rs. {{ outstanding|floatformat:2 }}</div>
+        <div class="stat-note">{{ unpaid_invoice_count }} invoices with an unpaid balance</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Purchase Expenditure</span><span class="stat-icon">?</span></div>
+        <div class="stat-value">Rs. {{ purchase_expenditure|floatformat:2 }}</div>
+        <div class="stat-note">{{ purchase_count }} purchases posted in this period</div>
+    </article>
+</section>
+
+<section class="dashboard-section">
+    <div class="section-heading">
+        <div>
+            <h2>Payments by Method</h2>
+            <p>Actual payments received during the selected period.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Payment Method</th><th>Amount Collected</th></tr></thead>
+            <tbody>
+                {% for item in payment_breakdown %}
+                <tr><td>{{ item.label }}</td><td>Rs. {{ item.total|floatformat:2 }}</td></tr>
+                {% empty %}
+                <tr><td colspan="2">No payments received during this period.</td></tr>
+                {% endfor %}
+                <tr><th>Total</th><th>Rs. {{ payments_total|floatformat:2 }}</th></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<p class="form-help">Note: Payments collected are based on payment dates, while sales and profit use invoice dates. Outstanding balances show the current unpaid amount for invoices created during the selected sales period. Purchase expenditure includes posted purchases only.</p>
+{% endblock %}

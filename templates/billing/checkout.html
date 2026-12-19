@@ -1,0 +1,650 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}New Bill | Doctors Pharmacy{% endblock %}
+{% block page_heading %}New Bill{% endblock %}
+
+{% block content %}
+<div class="billing-page"
+     id="billingApp"
+     data-search-url="{% url 'billing:medicine_search' %}"
+     data-create-url="{% url 'billing:checkout_create' %}">
+
+    <div class="billing-intro">
+        <div>
+            <h2>Create a new bill</h2>
+            <p>Search medicines, add items and complete the customer's payment.</p>
+        </div>
+        <div class="billing-role">Billing workspace</div>
+    </div>
+
+    <div class="billing-layout">
+        <section class="billing-panel medicine-panel">
+            <div class="billing-panel-heading">
+                <div>
+                    <h3>Add medicines</h3>
+                    <p>Search by medicine name, generic name or barcode.</p>
+                </div>
+            </div>
+
+            <label class="billing-label" for="medicineSearch">Medicine search</label>
+            <input id="medicineSearch"
+                   class="billing-input"
+                   type="search"
+                   placeholder="Type at least 2 characters..."
+                   autocomplete="off">
+
+            <div id="searchStatus" class="billing-hint">
+                Start typing to find medicines.
+            </div>
+            <div id="searchResults" class="search-results"></div>
+        </section>
+
+        <section class="billing-panel cart-panel">
+            <div class="billing-panel-heading">
+                <div>
+                    <h3>Current bill</h3>
+                    <p id="cartCount">No items added yet</p>
+                </div>
+                <button type="button" class="billing-text-button" id="clearCart">
+                    Clear bill
+                </button>
+            </div>
+
+            <div class="billing-table-wrap">
+                <table class="billing-table">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Unit</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                            <th>Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartBody">
+                        <tr>
+                            <td colspan="6" class="empty-cart">
+                                Your bill is empty. Search and add a medicine.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="billing-summary">
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <strong id="subtotalDisplay">Rs. 0.00</strong>
+                </div>
+                <div class="summary-row discount-row">
+                    <label for="discountInput">Discount (Rs.)</label>
+                    <input id="discountInput"
+                           class="billing-input summary-input"
+                           type="number" min="0" step="0.01" value="0.00">
+                </div>
+                <div class="summary-row grand-total">
+                    <span>Bill total</span>
+                    <strong id="totalDisplay">Rs. 0.00</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="billing-panel payment-panel">
+            <div class="billing-panel-heading">
+                <div>
+                    <h3>Customer & payment</h3>
+                    <p>Customer details are optional.</p>
+                </div>
+            </div>
+
+            <div class="billing-fields">
+                <div>
+                    <label class="billing-label" for="customerName">Customer name</label>
+                    <input id="customerName" class="billing-input"
+                           type="text" maxlength="150" placeholder="Optional">
+                </div>
+                <div>
+                    <label class="billing-label" for="customerPhone">Phone number</label>
+                    <input id="customerPhone" class="billing-input"
+                           type="tel" maxlength="30" placeholder="Optional">
+                </div>
+            </div>
+
+            <div class="payment-heading">
+                <div>
+                    <h4>Payment entries</h4>
+                    <span>Record cash, bank or digital payments.</span>
+                </div>
+                <button type="button" class="billing-text-button" id="addPayment">
+                    + Add payment
+                </button>
+            </div>
+
+            <div id="paymentRows"></div>
+
+            <div class="payment-totals">
+                <div class="summary-row">
+                    <span>Amount received</span>
+                    <strong id="paidDisplay">Rs. 0.00</strong>
+                </div>
+                <div class="summary-row balance-row">
+                    <span>Remaining balance</span>
+                    <strong id="balanceDisplay">Rs. 0.00</strong>
+                </div>
+            </div>
+
+            <div>
+                <label class="billing-label" for="billNotes">Notes</label>
+                <textarea id="billNotes" class="billing-input billing-textarea"
+                          rows="2" maxlength="1000"
+                          placeholder="Optional notes for this bill"></textarea>
+            </div>
+
+            <div id="checkoutError" class="checkout-message error-message" role="alert"></div>
+            <div id="checkoutSuccess" class="checkout-message success-message" role="status"></div>
+
+            <button type="button" class="checkout-button" id="completeCheckout">
+                Complete bill
+            </button>
+            <p class="checkout-footnote">
+                Prices and stock are verified by the server when the bill is submitted.
+            </p>
+        </section>
+    </div>
+</div>
+
+<style>
+.billing-page{max-width:1500px;margin:0 auto}
+.billing-intro{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:15px}
+.billing-intro h2{font-size:23px;margin:0 0 5px;color:var(--text)}
+.billing-intro p,.billing-panel-heading p{margin:0;color:var(--muted);font-size:13px}
+.billing-role{background:var(--teal-light);color:var(--primary);padding:9px 14px;border-radius:30px;font-size:12px;font-weight:700}
+.billing-layout{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(480px,1.5fr);gap:18px;align-items:start}
+.billing-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 8px 25px rgba(18,59,54,.045);min-width:0}
+.billing-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.billing-panel-heading h3{font-size:17px;margin:0 0 5px;color:var(--text)}
+.billing-label{display:block;font-size:12px;font-weight:700;color:var(--text);margin-bottom:7px}
+.billing-input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:11px 12px;background:#fff;color:var(--text);font:inherit;font-size:13px;outline:none}
+.billing-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(22,166,138,.10)}
+.billing-hint{font-size:12px;color:var(--muted);padding:12px 2px}
+.search-results{display:grid;gap:9px;margin-top:8px}
+.medicine-result{border:1px solid var(--border);border-radius:11px;padding:13px}
+.medicine-result-top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.medicine-result strong{font-size:13px;color:var(--text)}
+.medicine-meta{font-size:11px;color:var(--muted);margin-top:4px}
+.stock-badge{font-size:10px;font-weight:700;color:#167b61;background:#e8f7f1;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.stock-badge.out{color:#b33c3c;background:#fff0f0}
+.result-controls{display:grid;grid-template-columns:minmax(0,1fr) 75px auto;gap:7px;margin-top:11px;align-items:center}
+.result-controls select,.result-controls input{min-width:0;width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;background:white;font-size:12px}
+.add-medicine{border:0;border-radius:8px;background:var(--primary);color:white;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.add-medicine:disabled{opacity:.45;cursor:not-allowed}
+.billing-text-button{border:0;background:transparent;color:var(--teal);font-size:12px;font-weight:700;cursor:pointer}
+.billing-table-wrap{overflow-x:auto}
+.billing-table{width:100%;border-collapse:collapse;min-width:570px}
+.billing-table th{text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:10px 8px;border-bottom:1px solid var(--border)}
+.billing-table td{padding:12px 8px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text);vertical-align:middle}
+.cart-medicine{font-weight:700;min-width:120px}
+.cart-subtext{font-size:10px;color:var(--muted);margin-top:4px}
+.cart-qty{width:58px;padding:7px;border:1px solid var(--border);border-radius:7px}
+.remove-item{border:0;background:#fff0f0;color:#bd4141;border-radius:7px;padding:6px 9px;cursor:pointer}
+.empty-cart{text-align:center!important;color:var(--muted)!important;padding:30px 10px!important}
+.billing-summary{max-width:310px;margin:18px 0 0 auto}
+.summary-row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:8px 0;font-size:13px;color:var(--muted)}
+.summary-row strong{color:var(--text);font-size:14px}
+.discount-row{align-items:center}
+.summary-input{width:125px;text-align:right;padding:8px}
+.grand-total{border-top:1px solid var(--border);margin-top:7px;padding-top:14px;color:var(--text);font-weight:700}
+.grand-total strong{font-size:20px;color:var(--primary)}
+.payment-panel{grid-column:1/-1}
+.billing-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.payment-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.payment-heading h4{font-size:13px;margin:0 0 4px;color:var(--text)}
+.payment-heading span{font-size:11px;color:var(--muted)}
+.payment-row{display:grid;grid-template-columns:1fr 1fr 1.3fr 34px;gap:9px;margin-bottom:9px}
+.payment-row select,.payment-row input{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:white;font-size:12px}
+.remove-payment{border:0;border-radius:8px;background:#fff0f0;color:#bd4141;cursor:pointer}
+.payment-totals{max-width:310px;margin:12px 0 18px auto;padding:10px 14px;background:#f7faf9;border-radius:10px}
+.balance-row{border-top:1px solid var(--border);padding-top:11px}
+.balance-row strong{color:var(--primary)}
+.billing-textarea{resize:vertical}
+.checkout-button{width:100%;margin-top:17px;border:0;border-radius:10px;background:var(--primary);color:#fff;padding:14px;font-size:14px;font-weight:700;cursor:pointer}
+.checkout-button:hover{background:var(--primary-dark)}
+.checkout-button:disabled{opacity:.6;cursor:wait}
+.checkout-footnote{text-align:center;font-size:10px;color:var(--muted);margin:10px 0 0}
+.checkout-message{display:none;padding:11px 13px;border-radius:9px;font-size:12px;margin-top:14px}
+.error-message{background:#fff0f0;color:#a73535}
+.success-message{background:#e8f7f1;color:#176d54}
+@media(max-width:1050px){.billing-layout{grid-template-columns:1fr}.payment-panel{grid-column:auto}}
+@media(max-width:600px){.billing-panel{padding:15px}.billing-intro{align-items:flex-start;flex-direction:column}.billing-fields{grid-template-columns:1fr}.payment-row{grid-template-columns:1fr 1fr 34px}.payment-row .reference-field{grid-column:1/3}.payment-row .remove-payment{grid-column:3;grid-row:1}}
+</style>
+
+<script>
+(() => {
+    const app = document.getElementById("billingApp");
+    if (!app) return;
+
+    const searchInput = document.getElementById("medicineSearch");
+    const searchResults = document.getElementById("searchResults");
+    const searchStatus = document.getElementById("searchStatus");
+    const cartBody = document.getElementById("cartBody");
+    const paymentRows = document.getElementById("paymentRows");
+    const discountInput = document.getElementById("discountInput");
+    const checkoutButton = document.getElementById("completeCheckout");
+
+    let cart = [];
+    let searchTimer = null;
+
+    const money = value => Number(value || 0).toLocaleString("en-PK", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+    const rupees = value => "Rs. " + money(value);
+
+    function csrfToken() {
+        const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : "";
+    }
+
+    function showMessage(type, message) {
+        const error = document.getElementById("checkoutError");
+        const success = document.getElementById("checkoutSuccess");
+        error.style.display = "none";
+        success.style.display = "none";
+        const target = type === "error" ? error : success;
+        target.textContent = message;
+        target.style.display = "block";
+    }
+
+    function clearMessages() {
+        document.getElementById("checkoutError").style.display = "none";
+        document.getElementById("checkoutSuccess").style.display = "none";
+    }
+
+    function totals() {
+        const subtotal = cart.reduce((sum, item) => sum + item.quantity * item.price, 0);
+        const rawDiscount = Number(discountInput.value || 0);
+        const discount = Number.isFinite(rawDiscount) ? Math.max(0, rawDiscount) : 0;
+        const total = Math.max(0, subtotal - discount);
+
+        // Keep the first Cash payment equal to the bill total until
+        // the staff member manually changes it or adds another method.
+        const rows = paymentRows.querySelectorAll(".payment-row");
+        const defaultAmount = rows.length === 1
+            ? rows[0].querySelector(".payment-amount")
+            : null;
+
+        if (defaultAmount && defaultAmount.dataset.manual !== "true") {
+            defaultAmount.value = total.toFixed(2);
+        }
+
+        const paid = [...paymentRows.querySelectorAll(".payment-amount")]
+            .reduce((sum, input) => sum + Math.max(0, Number(input.value || 0)), 0);
+
+        document.getElementById("subtotalDisplay").textContent = rupees(subtotal);
+        document.getElementById("totalDisplay").textContent = rupees(total);
+        document.getElementById("paidDisplay").textContent = rupees(paid);
+        document.getElementById("balanceDisplay").textContent = rupees(Math.max(0, total - paid));
+        return {subtotal, discount, total, paid};
+    }
+
+    function renderCart() {
+        cartBody.replaceChildren();
+
+        if (!cart.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.className = "empty-cart";
+            cell.textContent = "Your bill is empty. Search and add a medicine.";
+            row.appendChild(cell);
+            cartBody.appendChild(row);
+        } else {
+            cart.forEach((item, index) => {
+                const row = document.createElement("tr");
+
+                const medicineCell = document.createElement("td");
+                medicineCell.className = "cart-medicine";
+                medicineCell.textContent = item.name;
+                const sub = document.createElement("div");
+                sub.className = "cart-subtext";
+                sub.textContent = item.strength || item.generic_name || "";
+                medicineCell.appendChild(sub);
+
+                const unitCell = document.createElement("td");
+                unitCell.textContent = item.unitName;
+
+                const quantityCell = document.createElement("td");
+                const quantity = document.createElement("input");
+                quantity.type = "number";
+                quantity.min = "1";
+                quantity.step = "1";
+                quantity.max = String(Math.floor(item.stock / item.factor));
+                quantity.value = String(item.quantity);
+                quantity.className = "cart-qty";
+                quantity.addEventListener("change", () => {
+                    const next = Number(quantity.value);
+                    if (!Number.isInteger(next) || next < 1 || next * item.factor > item.stock) {
+                        quantity.value = String(item.quantity);
+                        showMessage("error", "Quantity exceeds the available stock.");
+                        return;
+                    }
+                    item.quantity = next;
+                    renderCart();
+                });
+                quantityCell.appendChild(quantity);
+
+                const priceCell = document.createElement("td");
+                priceCell.textContent = rupees(item.price);
+
+                const totalCell = document.createElement("td");
+                totalCell.textContent = rupees(item.price * item.quantity);
+
+                const actionCell = document.createElement("td");
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "remove-item";
+                remove.textContent = "?";
+                remove.setAttribute("aria-label", "Remove " + item.name);
+                remove.addEventListener("click", () => {
+                    cart.splice(index, 1);
+                    renderCart();
+                });
+                actionCell.appendChild(remove);
+
+                [medicineCell, unitCell, quantityCell, priceCell, totalCell, actionCell]
+                    .forEach(cell => row.appendChild(cell));
+                cartBody.appendChild(row);
+            });
+        }
+
+        const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+        document.getElementById("cartCount").textContent =
+            cart.length ? `${cart.length} line(s) ? ${count} unit(s)` : "No items added yet";
+        totals();
+    }
+
+    function addPaymentRow() {
+        const existingRows = paymentRows.querySelectorAll(".payment-row");
+
+        // Adding another payment method changes the bill to manual
+        // split-payment entry instead of retaining a full default payment.
+        if (existingRows.length === 1) {
+            const firstAmount = existingRows[0].querySelector(".payment-amount");
+            firstAmount.value = "";
+            firstAmount.dataset.manual = "true";
+        }
+
+        const row = document.createElement("div");
+        row.className = "payment-row";
+
+        const method = document.createElement("select");
+        method.className = "payment-method";
+        [
+            ["CASH", "Cash"],
+            ["BANK", "Bank transfer"],
+            ["JAZZCASH", "JazzCash"],
+            ["EASYPAISA", "Easypaisa"],
+            ["RAAST", "Raast"],
+            ["OTHER", "Other"]
+        ].forEach(([value, label]) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            method.appendChild(option);
+        });
+
+        const amount = document.createElement("input");
+        amount.type = "number";
+        amount.min = "0";
+        amount.step = "0.01";
+        amount.placeholder = "Amount received";
+        amount.className = "payment-amount";
+
+        const reference = document.createElement("input");
+        reference.type = "text";
+        reference.maxLength = 100;
+        reference.placeholder = "Reference (optional)";
+        reference.className = "reference-field payment-reference";
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-payment";
+        remove.textContent = "?";
+        remove.setAttribute("aria-label", "Remove payment");
+        remove.addEventListener("click", () => {
+            row.remove();
+            totals();
+        });
+
+        amount.dataset.manual = "false";
+        amount.addEventListener("input", () => {
+            amount.dataset.manual = "true";
+            totals();
+        });
+
+        row.append(method, amount, reference, remove);
+        paymentRows.appendChild(row);
+        totals();
+    }
+
+    function addMedicine(medicine, unit, quantity) {
+        const existing = cart.find(item =>
+            item.medicineId === medicine.id && item.unitId === unit.id
+        );
+        const newQuantity = (existing ? existing.quantity : 0) + quantity;
+
+        if (newQuantity * unit.conversion_factor > medicine.available_stock) {
+            showMessage("error", "The requested quantity exceeds available stock.");
+            return;
+        }
+
+        if (existing) {
+            existing.quantity = newQuantity;
+        } else {
+            cart.push({
+                medicineId: medicine.id,
+                unitId: unit.id,
+                name: medicine.name,
+                generic_name: medicine.generic_name,
+                strength: medicine.strength,
+                unitName: unit.name,
+                factor: unit.conversion_factor,
+                price: Number(unit.selling_price),
+                stock: medicine.available_stock,
+                quantity
+            });
+        }
+
+        clearMessages();
+        renderCart();
+    }
+
+    function renderResults(results) {
+        searchResults.replaceChildren();
+
+        if (!results.length) {
+            searchStatus.textContent = "No matching medicines found.";
+            return;
+        }
+
+        searchStatus.textContent = `${results.length} medicine(s) found.`;
+
+        results.forEach(medicine => {
+            const card = document.createElement("div");
+            card.className = "medicine-result";
+
+            const top = document.createElement("div");
+            top.className = "medicine-result-top";
+
+            const details = document.createElement("div");
+            const name = document.createElement("strong");
+            name.textContent = medicine.name;
+            const meta = document.createElement("div");
+            meta.className = "medicine-meta";
+            meta.textContent = [medicine.generic_name, medicine.strength, medicine.dosage_form]
+                .filter(Boolean).join(" ? ");
+            details.append(name, meta);
+
+            const stock = document.createElement("span");
+            stock.className = "stock-badge" + (medicine.available_stock <= 0 ? " out" : "");
+            stock.textContent = `${medicine.available_stock} tablet/base unit(s)`;
+            top.append(details, stock);
+
+            const controls = document.createElement("div");
+            controls.className = "result-controls";
+
+            const unitSelect = document.createElement("select");
+            medicine.units.forEach(unit => {
+                const option = document.createElement("option");
+                option.value = String(unit.id);
+                option.textContent = `${unit.name} ? ${rupees(unit.selling_price)}`;
+                unitSelect.appendChild(option);
+            });
+
+            const quantity = document.createElement("input");
+            quantity.type = "number";
+            quantity.min = "1";
+            quantity.step = "1";
+            quantity.value = "1";
+            quantity.setAttribute("aria-label", "Quantity");
+
+            const add = document.createElement("button");
+            add.type = "button";
+            add.className = "add-medicine";
+            add.textContent = "Add";
+            add.disabled = medicine.available_stock <= 0;
+
+            add.addEventListener("click", () => {
+                const selectedUnit = medicine.units.find(
+                    unit => unit.id === Number(unitSelect.value)
+                );
+                const qty = Number(quantity.value);
+                if (!Number.isInteger(qty) || qty < 1) {
+                    showMessage("error", "Enter a valid whole-number quantity.");
+                    return;
+                }
+                addMedicine(medicine, selectedUnit, qty);
+            });
+
+            controls.append(unitSelect, quantity, add);
+            card.append(top, controls);
+            searchResults.appendChild(card);
+        });
+    }
+
+    async function searchMedicines() {
+        const query = searchInput.value.trim();
+        searchResults.replaceChildren();
+
+        if (query.length < 2) {
+            searchStatus.textContent = "Start typing to find medicines.";
+            return;
+        }
+
+        searchStatus.textContent = "Searching...";
+        try {
+            const response = await fetch(
+                app.dataset.searchUrl + "?q=" + encodeURIComponent(query),
+                {credentials: "same-origin"}
+            );
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Search failed.");
+            renderResults(data.results || []);
+        } catch (error) {
+            searchStatus.textContent = error.message;
+        }
+    }
+
+    searchInput.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(searchMedicines, 300);
+    });
+
+    discountInput.addEventListener("input", totals);
+    document.getElementById("addPayment").addEventListener("click", addPaymentRow);
+
+    document.getElementById("clearCart").addEventListener("click", () => {
+        cart = [];
+        discountInput.value = "0.00";
+        clearMessages();
+        renderCart();
+    });
+
+    checkoutButton.addEventListener("click", async () => {
+        clearMessages();
+
+        if (!cart.length) {
+            showMessage("error", "Add at least one medicine before completing the bill.");
+            return;
+        }
+
+        const current = totals();
+        if (!Number.isFinite(current.discount) || current.discount > current.subtotal) {
+            showMessage("error", "Discount cannot exceed the bill subtotal.");
+            return;
+        }
+
+        const payments = [];
+        for (const row of paymentRows.querySelectorAll(".payment-row")) {
+            const amountValue = row.querySelector(".payment-amount").value.trim();
+            if (!amountValue) continue;
+            payments.push({
+                method: row.querySelector(".payment-method").value,
+                amount: amountValue,
+                reference_number: row.querySelector(".payment-reference").value.trim()
+            });
+        }
+
+        if (payments.reduce((sum, item) => sum + Number(item.amount), 0) > current.total) {
+            showMessage("error", "Payment cannot exceed the bill total.");
+            return;
+        }
+
+        const payload = {
+            items: cart.map(item => ({
+                medicine_id: item.medicineId,
+                unit_id: item.unitId,
+                quantity: item.quantity
+            })),
+            discount: current.discount.toFixed(2),
+            customer_name: document.getElementById("customerName").value.trim(),
+            customer_phone: document.getElementById("customerPhone").value.trim(),
+            notes: document.getElementById("billNotes").value.trim(),
+            payments
+        };
+
+        checkoutButton.disabled = true;
+        checkoutButton.textContent = "Processing bill...";
+
+        try {
+            const response = await fetch(app.dataset.createUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken()
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to complete the bill.");
+            }
+
+            showMessage("success", "Bill created successfully. Opening invoice...");
+            window.location.href = data.invoice_url;
+        } catch (error) {
+            showMessage("error", error.message);
+            checkoutButton.disabled = false;
+            checkoutButton.textContent = "Complete bill";
+        }
+    });
+
+    addPaymentRow();
+    renderCart();
+})();
+</script>
+{% endblock %}

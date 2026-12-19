@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Dashboard | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Staff Dashboard{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section">
+    <div>
+        <div class="welcome-eyebrow">BILLING WORKSPACE</div>
+        <h1>Welcome, {{ request.user.username }}.</h1>
+        <p>Prepare customer bills and process payments from your workspace.</p>
+    </div>
+    <div class="welcome-date">PHARMACY STAFF</div>
+</section>
+
+<section class="dashboard-section">
+    <div class="section-heading">
+        <div>
+            <h2>Sales &amp; Billing</h2>
+            <p>Tools available for your pharmacy role.</p>
+        </div>
+    </div>
+
+    <div class="module-grid">
+        <a href="{% url 'billing:checkout' %}" class="module-card">
+            <div class="module-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18M8 13h3M8 17h7"/></svg>
+            </div>
+            <h3>Create New Bill</h3>
+            <p>Find medicines, add quantities, receive customer payments and generate invoices.</p>
+            <span class="module-action">Start a new bill <span aria-hidden="true">&#8594;</span></span>
+        </a>
+    </div>
+</section>
+
+{% endblock %}

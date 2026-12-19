@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-*
+*.sqlite3
+media/
+staticfiles/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local backups and temporary files
+*.backup
+*.backup-*
+*.before-*
+*.edit-backup
+*.billing-backup-*
+*.purchases-backup*
+*.stock-ledger-backup*
+*_backup_*.py
+*_backup_*.html
+*_backup_*.css
+*.py~
+
+
+# All historical backups and previous versions
+*backup*
+*before*
+*.bak*
+*.old*
+
+# SQLite databases and database backups
+*.sqlite3*
+
+# Local one-time database maintenance scripts
+record_purchase1_ledger.py
+
+# Unrelated Claude Code installer
+install.cmd

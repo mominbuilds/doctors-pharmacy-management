@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Category | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Edit Category{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section">
+    <div>
+        <div class="welcome-eyebrow">INVENTORY CONFIGURATION</div>
+        <h1>Edit Category</h1>
+        <p>Update the details and availability of this medicine category.</p>
+    </div>
+    <div class="welcome-date">ADMINISTRATOR</div>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<section class="dashboard-section">
+    <div class="section-heading">
+        <div>
+            <h2>Category Information</h2>
+            <p>Editing: {{ category.name }}</p>
+        </div>
+    </div>
+
+    <form method="post" class="category-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="{{ form.name.id_for_label }}">Category Name</label>
+                {{ form.name }}
+                {% for error in form.name.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}">Description</label>
+                {{ form.description }}
+                {% for error in form.description.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-checkbox-row">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}">Active category</label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="primary-button">Save Changes</button>
+            <a href="{% url 'medicines:category_list' %}" class="cancel-button">
+                Cancel
+            </a>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

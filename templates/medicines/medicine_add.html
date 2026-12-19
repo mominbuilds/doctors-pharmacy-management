@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}Add Medicine | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Add New Medicine{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section">
+    <div>
+        <div class="welcome-eyebrow">INVENTORY CONFIGURATION</div>
+        <h1>Add New Medicine</h1>
+        <p>Register medicine details and configure its packaging and selling prices.</p>
+    </div>
+    <a href="{% url 'medicines:medicine_list' %}" class="secondary-button medicine-back-link">
+        ← Back to Inventory
+    </a>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<form method="post" class="medicine-form" id="medicine-form">
+    {% csrf_token %}
+
+    {% if medicine_form.non_field_errors %}
+        <div class="form-errors">{{ medicine_form.non_field_errors }}</div>
+    {% endif %}
+
+    {% if unit_formset.non_form_errors %}
+        <div class="form-errors">{{ unit_formset.non_form_errors }}</div>
+    {% endif %}
+
+    <!-- BASIC INFORMATION -->
+    <section class="medicine-form-card">
+        <div class="medicine-card-heading">
+            <div class="medicine-step">01</div>
+            <div>
+                <h2>Basic Information</h2>
+                <p>Enter the medicine's identifying and classification details.</p>
+            </div>
+        </div>
+
+        <div class="form-grid medicine-fields-grid">
+            <div class="form-group">
+                <label for="{{ medicine_form.name.id_for_label }}">Medicine Name *</label>
+                {{ medicine_form.name }}
+                {% for error in medicine_form.name.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ medicine_form.generic_name.id_for_label }}">Generic Name</label>
+                {{ medicine_form.generic_name }}
+                {% for error in medicine_form.generic_name.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ medicine_form.strength.id_for_label }}">Strength</label>
+                {{ medicine_form.strength }}
+                {% for error in medicine_form.strength.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ medicine_form.dosage_form.id_for_label }}">Dosage Form</label>
+                {{ medicine_form.dosage_form }}
+                {% for error in medicine_form.dosage_form.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ medicine_form.manufacturer.id_for_label }}">Manufacturer</label>
+                {{ medicine_form.manufacturer }}
+                {% for error in medicine_form.manufacturer.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ medicine_form.category.id_for_label }}">Category *</label>
+                {{ medicine_form.category }}
+                {% for error in medicine_form.category.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group medicine-full-width">
+                <label for="{{ medicine_form.barcode.id_for_label }}">Barcode</label>
+                {{ medicine_form.barcode }}
+                {% for error in medicine_form.barcode.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ medicine_form.minimum_stock_level.id_for_label }}">Minimum Stock Level</label>
+                {{ medicine_form.minimum_stock_level }}
+                <small class="unit-base-hint">Measured in the medicine's base unit. Set 0 to disable low-stock alerts.</small>
+                {% for error in medicine_form.minimum_stock_level.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- PACKAGING AND UNITS -->
+    <section class="medicine-form-card">
+        <div class="medicine-card-heading">
+            <div class="medicine-step">02</div>
+            <div>
+                <h2>Packaging & Units</h2>
+                <p>Define the smallest stock unit and the available selling packages.</p>
+            </div>
+        </div>
+
+        <div class="medicine-info-note">
+            <strong>Important:</strong>
+            The base unit represents one individual stock unit.
+            Every other packaging option must contain a whole-number
+            quantity of base units.
+        </div>
+
+        {{ unit_formset.management_form }}
+
+        <div id="unit-formset">
+            {% for unit_form in unit_formset %}
+                <div class="unit-form-row">
+                    {% for hidden in unit_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    <div class="unit-form-heading">
+                        <strong>Packaging Option {{ forloop.counter }}</strong>
+                        <span class="unit-base-hint">Use conversion factor 1 for the base unit.</span>
+                    </div>
+
+                    <div class="unit-fields-grid">
+                        <div class="form-group">
+                            <label for="{{ unit_form.name.id_for_label }}">Unit Name *</label>
+                            {{ unit_form.name }}
+                            {% for error in unit_form.name.errors %}
+                                <small class="field-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ unit_form.conversion_factor.id_for_label }}">Base Units Contained *</label>
+                            {{ unit_form.conversion_factor }}
+                            {% for error in unit_form.conversion_factor.errors %}
+                                <small class="field-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ unit_form.selling_price.id_for_label }}">Selling Price (Rs.) *</label>
+                            {{ unit_form.selling_price }}
+                            {% for error in unit_form.selling_price.errors %}
+                                <small class="field-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-checkbox-row unit-active-row">
+                            {{ unit_form.is_active }}
+                            <label for="{{ unit_form.is_active.id_for_label }}">Available for sale</label>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <template id="empty-unit-form">
+            <div class="unit-form-row">
+                {% for hidden in unit_formset.empty_form.hidden_fields %}
+                    {{ hidden }}
+                {% endfor %}
+
+                <div class="unit-form-heading">
+                    <strong>New Packaging Option</strong>
+                    <span class="unit-base-hint">Use conversion factor 1 for the base unit.</span>
+                </div>
+
+                <div class="unit-fields-grid">
+                    <div class="form-group">
+                        <label for="{{ unit_formset.empty_form.name.id_for_label }}">Unit Name *</label>
+                        {{ unit_formset.empty_form.name }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ unit_formset.empty_form.conversion_factor.id_for_label }}">Base Units Contained *</label>
+                        {{ unit_formset.empty_form.conversion_factor }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ unit_formset.empty_form.selling_price.id_for_label }}">Selling Price (Rs.) *</label>
+                        {{ unit_formset.empty_form.selling_price }}
+                    </div>
+
+                    <div class="form-checkbox-row unit-active-row">
+                        {{ unit_formset.empty_form.is_active }}
+                        <label for="{{ unit_formset.empty_form.is_active.id_for_label }}">Available for sale</label>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <div class="unit-form-actions">
+            <button type="button" class="secondary-button" id="add-unit-button">
+                + Add Another Unit
+            </button>
+            <span class="unit-count-note">At least one base unit is required.</span>
+        </div>
+    </section>
+
+    <!-- MEDICINE STATUS -->
+    <section class="medicine-form-card">
+        <div class="medicine-card-heading">
+            <div class="medicine-step">03</div>
+            <div>
+                <h2>Medicine Status</h2>
+                <p>Control whether this medicine is available for pharmacy operations.</p>
+            </div>
+        </div>
+
+        <div class="medicine-status-panel">
+            <div>
+                <strong>Active Medicine</strong>
+                <p>Active medicines can be selected during bill generation.</p>
+            </div>
+            <div class="form-checkbox-row">
+                {{ medicine_form.is_active }}
+                <label for="{{ medicine_form.is_active.id_for_label }}">Enable</label>
+            </div>
+        </div>
+        {% for error in medicine_form.is_active.errors %}
+            <small class="field-error">{{ error }}</small>
+        {% endfor %}
+    </section>
+
+    <div class="medicine-submit-bar">
+        <a href="{% url 'medicines:medicine_list' %}" class="secondary-button">
+            Cancel
+        </a>
+        <button type="submit" class="primary-button">
+            Save Medicine
+        </button>
+    </div>
+</form>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const container = document.getElementById("unit-formset");
+    const addButton = document.getElementById("add-unit-button");
+    const totalForms = document.getElementById("id_units-TOTAL_FORMS");
+    const emptyTemplate = document.getElementById("empty-unit-form");
+
+    addButton.addEventListener("click", function () {
+        const formIndex = Number(totalForms.value);
+        const newForm = emptyTemplate.innerHTML.replace(
+            /__prefix__/g,
+            formIndex
+        );
+
+        container.insertAdjacentHTML("beforeend", newForm);
+        totalForms.value = formIndex + 1;
+    });
+});
+</script>
+
+{% endblock %}

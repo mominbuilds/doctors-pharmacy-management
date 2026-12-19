@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | Doctors Pharmacy{% endblock %}
+{% block page_heading %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="welcome-section">
+    <div>
+        <div class="welcome-eyebrow">ACCOUNT CONTROL</div>
+        <h1>{{ page_title }}</h1>
+        <p>Enter the staff member's account information below.</p>
+    </div>
+</section>
+
+<div class="form-card">
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        {% for error in form.non_field_errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="primary-button">Save Staff Account</button>
+            <a href="{% url 'accounts:staff_list' %}" class="secondary-button">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Medicine Inventory | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Medicine Inventory{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section">
+    <div>
+        <div class="welcome-eyebrow">INVENTORY MANAGEMENT</div>
+        <h1>Medicine Inventory</h1>
+        <p>Manage medicine information, packaging configurations and selling prices.</p>
+    </div>
+    <a href="{% url 'medicines:medicine_add' %}" class="primary-button">
+        + Add New Medicine
+    </a>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<section class="dashboard-section">
+    <div class="section-heading">
+        <div>
+            <h2 id="medicine-results">Medicine Catalogue</h2>
+            <p>Search and review all medicines registered in your pharmacy.</p>
+        </div>
+    </div>
+
+    <form method="get" action="#medicine-results" class="medicine-filter-form">
+        <div class="medicine-search-field">
+            <label for="medicine-search">Search medicines</label>
+            <input
+                type="search"
+                id="medicine-search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="Medicine name, generic name, barcode..."
+                class="form-control"
+            >
+        </div>
+
+        <div class="medicine-filter-field">
+            <label for="category-filter">Category</label>
+            <select id="category-filter" name="category" class="form-control">
+                <option value="">All categories</option>
+                {% for category in categories %}
+                    <option
+                        value="{{ category.pk }}"
+                        {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}
+                    >
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="medicine-filter-field">
+            <label for="status-filter">Status</label>
+            <select id="status-filter" name="status" class="form-control">
+                <option value="">All statuses</option>
+                <option value="active" {% if selected_status == "active" %}selected{% endif %}>
+                    Active
+                </option>
+                <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>
+                    Inactive
+                </option>
+            </select>
+        </div>
+
+        <div class="medicine-filter-actions">
+            <button type="submit" class="secondary-button">Apply Filters</button>
+            {% if search_query or selected_category or selected_status %}
+                <a href="{% url 'medicines:medicine_list' %}" class="clear-search">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="medicine-results-summary">
+        <span>Registered medicines</span>
+        <strong>{{ medicines|length }}</strong>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table medicine-table">
+            <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Category</th>
+                    <th>Dosage Form</th>
+                    <th>Packaging & Prices</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for medicine in medicines %}
+                    <tr>
+                        <td>
+                            <strong>{{ medicine.name }}</strong>
+                            {% if medicine.generic_name %}
+                                <div class="medicine-secondary-text">
+                                    {{ medicine.generic_name }}
+                                </div>
+                            {% endif %}
+                            {% if medicine.strength %}
+                                <div class="medicine-secondary-text">
+                                    {{ medicine.strength }}
+                                </div>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ medicine.category.name }}</td>
+
+                        <td>{{ medicine.dosage_form|default:"—" }}</td>
+
+                        <td>
+                            {% for unit in medicine.units.all %}
+                                <div class="medicine-unit-line">
+                                    <strong>{{ unit.name }}</strong>
+                                    <span>
+                                        {{ unit.conversion_factor }} base unit(s)
+                                    </span>
+                                    <span class="medicine-unit-price">
+                                        Rs. {{ unit.selling_price|floatformat:2 }}
+                                    </span>
+                                </div>
+                            {% empty %}
+                                <span class="medicine-secondary-text">
+                                    No packaging configured
+                                </span>
+                            {% endfor %}
+                        </td>
+
+                        <td>
+                            {% if medicine.is_active %}
+                                <span class="status-badge status-active">Active</span>
+                            {% else %}
+                                <span class="status-badge status-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <td><a href="{% url 'medicines:medicine_edit' medicine.pk %}" class="table-action">Edit</a></td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            {% if search_query or selected_category or selected_status %}
+                                No medicines match your filters.
+                            {% else %}
+                                No medicines have been registered yet.
+                                Add your first medicine to get started.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

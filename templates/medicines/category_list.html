@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Medicine Categories | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Medicine Categories{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section">
+    <div>
+        <div class="welcome-eyebrow">INVENTORY CONFIGURATION</div>
+        <h1>Medicine Categories</h1>
+        <p>Organize medicines into clear categories for easier inventory management.</p>
+    </div>
+    <div class="welcome-date">ADMINISTRATOR</div>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<section class="dashboard-section">
+    <div class="section-heading">
+        <div>
+            <h2>Add a Category</h2>
+            <p>Create a category to organize your pharmacy inventory.</p>
+        </div>
+    </div>
+
+    <form method="post" class="category-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="{{ form.name.id_for_label }}">Category Name</label>
+                {{ form.name }}
+                {% for error in form.name.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}">Description</label>
+                {{ form.description }}
+                {% for error in form.description.errors %}
+                    <small class="field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-checkbox-row">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}">Active category</label>
+        </div>
+
+        <button type="submit" class="primary-button">Create Category</button>
+    </form>
+</section>
+
+<section class="dashboard-section">
+    <div class="section-heading">
+        <div>
+            <h2 id="categories-results">Existing Categories</h2>
+            <p>View and update your pharmacy's medicine categories.</p>
+        </div>
+    </div>
+
+    <form method="get" action="#categories-results" class="search-form">
+        <input
+            type="search"
+            name="q"
+            value="{{ search_query }}"
+            placeholder="Search categories..."
+            class="form-control"
+        >
+        <button type="submit" class="secondary-button">Search</button>
+        {% if search_query %}
+            <a href="{% url 'medicines:category_list' %}" class="clear-search">Clear</a>
+        {% endif %}
+    </form>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Category Name</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                    <tr>
+                        <td><strong>{{ category.name }}</strong></td>
+                        <td>{{ category.description|default:"—" }}</td>
+                        <td>
+                            {% if category.is_active %}
+                                <span class="status-badge status-active">Active</span>
+                            {% else %}
+                                <span class="status-badge status-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'medicines:category_edit' category.pk %}" class="table-action">
+                                Edit
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            {% if search_query %}
+                                No categories match your search.
+                            {% else %}
+                                No categories have been created yet.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

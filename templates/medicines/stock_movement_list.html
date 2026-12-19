@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Ledger | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Stock Movement Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-page">
+
+    <div class="ledger-heading">
+        <div>
+            <span class="ledger-eyebrow">INVENTORY MANAGEMENT</span>
+            <h1>Stock Movement Ledger</h1>
+            <p>Monitor every inventory movement across your pharmacy.</p>
+        </div>
+
+        <div class="ledger-total">
+            <span>Total Records</span>
+            <strong>{{ movements.count }}</strong>
+            <small>Movement entries</small>
+        </div>
+    </div>
+
+    <section class="ledger-filter-card">
+        <div class="ledger-section-heading">
+            <div>
+                <h2>Filter Records</h2>
+                <p>Find movements by medicine, batch, type or date.</p>
+            </div>
+        </div>
+
+        <form method="get" class="ledger-filter-form">
+
+            <div class="ledger-field ledger-search-field">
+                <label for="search">Search records</label>
+                <input
+                    id="search"
+                    type="text"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Medicine, batch or reference"
+                >
+            </div>
+
+            <div class="ledger-field">
+                <label for="type">Movement type</label>
+                <select id="type" name="type">
+                    <option value="">All Movements</option>
+                    {% for value, label in movement_types %}
+                    <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="ledger-field">
+                <label for="date_from">From date</label>
+                <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+            </div>
+
+            <div class="ledger-field">
+                <label for="date_to">To date</label>
+                <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+            </div>
+
+            <div class="ledger-filter-actions">
+                <button type="submit" class="ledger-apply-button">Apply Filters</button>
+                <a href="{% url 'medicines:stock_movement_list' %}" class="ledger-reset-button">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </section>
+
+    <section class="ledger-table-card">
+        <div class="ledger-table-heading">
+            <div>
+                <h2>Movement History</h2>
+                <p>Recorded inventory transactions and their references.</p>
+            </div>
+            <span class="ledger-record-count">{{ movements.count }} records</span>
+        </div>
+
+        <div class="ledger-table-scroll">
+            <table class="ledger-table">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Medicine</th>
+                        <th>Batch</th>
+                        <th>Movement Type</th>
+                        <th>Quantity</th>
+                        <th>Reference</th>
+                        <th>Recorded By</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td>
+                            <span class="ledger-date">{{ movement.created_at|date:"d M Y" }}</span>
+                            <span class="ledger-time">{{ movement.created_at|date:"h:i A" }}</span>
+                        </td>
+
+                        <td>
+                            <span class="ledger-medicine-name">{{ movement.medicine.name }}</span>
+                            <span class="ledger-medicine-strength">{{ movement.medicine.strength }}</span>
+                        </td>
+
+                        <td>
+                            <span class="ledger-batch">{{ movement.batch.batch_number }}</span>
+                        </td>
+
+                        <td>
+                            {% if movement.movement_type == "PURCHASE" %}
+                                <span class="movement-badge movement-purchase">Purchase Received</span>
+                            {% elif movement.movement_type == "SALE" %}
+                                <span class="movement-badge movement-sale">Sale</span>
+                            {% elif movement.movement_type == "RETURN" %}
+                                <span class="movement-badge movement-return">Customer Return</span>
+                            {% elif movement.movement_type == "ADJUSTMENT_IN" %}
+                                <span class="movement-badge movement-adjustment-in">Adjustment In</span>
+                            {% elif movement.movement_type == "ADJUSTMENT_OUT" %}
+                                <span class="movement-badge movement-adjustment-out">Adjustment Out</span>
+                            {% else %}
+                                <span class="movement-badge">{{ movement.get_movement_type_display }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <strong class="ledger-quantity">{{ movement.quantity }}</strong>
+                            <span class="ledger-unit-label">Base units</span>
+                        </td>
+
+                        <td>
+                            <span class="ledger-reference">{{ movement.reference|default:"—" }}</span>
+                        </td>
+
+                        <td>
+                            <span class="ledger-user">{{ movement.created_by.username }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="ledger-empty">
+                                <div class="ledger-empty-icon">↗</div>
+                                <h3>No movements found</h3>
+                                <p>Try changing your search or filter criteria.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="ledger-table-footer">
+            Showing {{ movements.count }} movement record{{ movements.count|pluralize }}
+        </div>
+    </section>
+
+</div>
+{% endblock %}

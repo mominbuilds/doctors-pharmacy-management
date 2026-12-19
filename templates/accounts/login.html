@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | Doctors Pharmacy</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<div class="login-page">
+
+    <section class="login-brand">
+        <div class="brand-logo">
+            <div class="brand-mark">+</div>
+            <div>
+                <div class="brand-name">Doctors Pharmacy</div>
+                <div class="brand-tagline">PHARMACY MANAGEMENT</div>
+            </div>
+        </div>
+
+        <div class="brand-content">
+            <div class="eyebrow">A BETTER WAY TO MANAGE YOUR PHARMACY</div>
+            <h1>Better management.<br>Better <span>care.</span></h1>
+            <p>
+                Keep your medicines, inventory, purchases and sales organized
+                with one reliable pharmacy management platform.
+            </p>
+        </div>
+
+        <div class="brand-footer">
+            &copy; 2026 Doctors Pharmacy. All rights reserved.
+        </div>
+    </section>
+
+    <main class="login-panel">
+        <div class="login-box">
+
+            <div class="login-heading">
+                <div class="welcome">Welcome back</div>
+                <h2>Sign in</h2>
+                <p>Sign in with your authorized pharmacy account to continue.</p>
+            </div>
+
+            {% if form.errors %}
+                <div class="login-error">
+                    The username or password is incorrect. Please check your details and try again.
+                </div>
+            {% endif %}
+
+            {% if next and user.is_authenticated %}
+                <div class="login-error">
+                    You do not have permission to access that page. Please contact your administrator if you need access.
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="id_username">Username</label>
+                    <input
+                        type="text"
+                        name="username"
+                        id="id_username"
+                        placeholder="Enter your username"
+                        autocomplete="username"
+                        required
+                        autofocus
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="id_password">Password</label>
+                    <input
+                        type="password"
+                        name="password"
+                        id="id_password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <input type="hidden" name="next" value="{{ next|default:'' }}">
+
+                <button type="submit" class="login-button">
+                    <span>Sign In Securely</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6"/>
+                    </svg>
+                </button>
+            </form>
+
+            <div class="login-security">
+                Protected access for authorized pharmacy personnel only.
+            </div>
+
+        </div>
+    </main>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Overview | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Inventory Overview{% endblock %}
+
+{% block content %}
+<div class="ledger-page">
+
+    <div class="ledger-heading">
+        <div>
+            <span class="ledger-eyebrow">INVENTORY MANAGEMENT</span>
+            <h1>Inventory Overview</h1>
+            <p>Monitor stock levels, batch availability and medicine expiry.</p>
+        </div>
+        <div class="ledger-total">
+            <span>As of</span>
+            <strong>{{ today|date:"d M Y" }}</strong>
+            <small>Current inventory status</small>
+        </div>
+    </div>
+
+    <section class="stats-grid">
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Active Medicines</span>
+                <span class="stat-icon">?</span>
+            </div>
+            <div class="stat-value">{{ active_medicine_count }}</div>
+            <div class="stat-note">Active medicine records</div>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Medicines In Stock</span>
+                <span class="stat-icon">?</span>
+            </div>
+            <div class="stat-value">{{ medicines_in_stock }}</div>
+            <div class="stat-note">With unexpired stock available</div>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Low Stock</span>
+                <span class="stat-icon">!</span>
+            </div>
+            <div class="stat-value">{{ low_stock_count }}</div>
+            <div class="stat-note">At or below minimum level</div>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Near Expiry</span>
+                <span class="stat-icon">?</span>
+            </div>
+            <div class="stat-value">{{ near_expiry_count }}</div>
+            <div class="stat-note">Batches expiring within 30 days</div>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Expired Batches</span>
+                <span class="stat-icon">?</span>
+            </div>
+            <div class="stat-value">{{ expired_count }}</div>
+            <div class="stat-note">Batches with remaining quantity</div>
+        </article>
+    </section>
+
+    <section class="ledger-table-card">
+        <div class="ledger-table-heading">
+            <div>
+                <h2>Low Stock Alerts</h2>
+                <p>Medicines with 5 or fewer sellable units remaining.</p>
+            </div>
+            <span class="ledger-record-count">{{ low_stock_count }} alerts</span>
+        </div>
+
+        <div class="ledger-table-scroll">
+            <table class="ledger-table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Current Sellable Stock</th>
+                        <th>Alert Limit</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in low_stock_medicines %}
+                    <tr>
+                        <td><strong>{{ item.medicine.name }}</strong></td>
+                        <td>{{ item.stock }}</td>
+                        <td>{{ item.minimum }}</td>
+                        <td>
+                            <span class="movement-badge movement-adjustment-out">
+                                {% if item.stock == 0 %}
+                                    Out of stock
+                                {% else %}
+                                    Low stock
+                                {% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="ledger-empty">
+                                <h3>No low-stock alerts</h3>
+                                <p>No medicines currently have 5 or fewer sellable units.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="ledger-filter-card">
+        <div class="ledger-section-heading">
+            <div>
+                <h2>Batch Inventory</h2>
+                <p>Search medicine batches and review their remaining quantities and expiry dates.</p>
+            </div>
+        </div>
+
+        <form method="get" class="ledger-filter-form">
+            <div class="ledger-field ledger-search-field">
+                <label for="inventory-search">Search inventory</label>
+                <input
+                    id="inventory-search"
+                    type="text"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Medicine name or batch number"
+                >
+            </div>
+
+            <div class="ledger-field">
+                <label for="inventory-status">Expiry status</label>
+                <select id="inventory-status" name="status">
+                    <option value="">All batches</option>
+                    <option value="available" {% if selected_status == "available" %}selected{% endif %}>Expires after 30 days</option>
+                    <option value="near" {% if selected_status == "near" %}selected{% endif %}>Near expiry (30 days)</option>
+                    <option value="expired" {% if selected_status == "expired" %}selected{% endif %}>Expired</option>
+                </select>
+            </div>
+
+            <div class="ledger-filter-actions">
+                <button type="submit" class="ledger-apply-button">Apply Filters</button>
+                <a href="{% url 'medicines:inventory_overview' %}" class="ledger-reset-button">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="ledger-table-card">
+        <div class="ledger-table-heading">
+            <div>
+                <h2>Batch Details</h2>
+                <p>All quantities are displayed in each medicine's base unit.</p>
+            </div>
+            <span class="ledger-record-count">{{ batches.count }} batches</span>
+        </div>
+
+        <div class="ledger-table-scroll">
+            <table class="ledger-table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Batch Number</th>
+                        <th>Remaining Stock</th>
+                        <th>Cost / Base Unit</th>
+                        <th>Expiry Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for batch in batches %}
+                    <tr>
+                        <td>
+                            <span class="ledger-medicine-name">{{ batch.medicine.name }}</span>
+                            <span class="ledger-medicine-strength">{{ batch.medicine.strength }}</span>
+                        </td>
+                        <td><span class="ledger-batch">{{ batch.batch_number }}</span></td>
+                        <td><strong>{{ batch.quantity_in_base_units }}</strong></td>
+                        <td>Rs. {{ batch.purchase_cost_per_base_unit|floatformat:2 }}</td>
+                        <td>{{ batch.expiry_date|date:"d M Y" }}</td>
+                        <td>
+                            {% if batch.expiry_date < today %}
+                                <span class="movement-badge movement-adjustment-out">Expired</span>
+                            {% else %}
+                                <span class="movement-badge movement-purchase">Unexpired</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="ledger-empty">
+                                <h3>No inventory batches found</h3>
+                                <p>Try another search or expiry filter, or receive stock through Purchases.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

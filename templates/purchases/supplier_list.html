@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Suppliers | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Supplier Management{% endblock %}
+
+{% block content %}
+<div class="supplier-page">
+
+    <div class="supplier-page-header">
+        <div>
+            <span class="supplier-eyebrow">INVENTORY MANAGEMENT</span>
+            <h1>Supplier Management</h1>
+            <p>Manage supplier details and keep track of your purchasing relationships.</p>
+        </div>
+        <a class="supplier-primary-button" href="{% url 'purchases:supplier_add' %}">
+            <span>+</span> Add Supplier
+        </a>
+    </div>
+
+    <div class="supplier-summary-grid">
+        <div class="supplier-summary-card">
+            <span class="supplier-summary-label">Total Suppliers</span>
+            <strong>{{ total_suppliers }}</strong>
+            <small>All registered suppliers</small>
+        </div>
+        <div class="supplier-summary-card supplier-active-card">
+            <span class="supplier-summary-label">Active Suppliers</span>
+            <strong>{{ active_suppliers }}</strong>
+            <small>Available for new purchases</small>
+        </div>
+        <div class="supplier-summary-card supplier-inactive-card">
+            <span class="supplier-summary-label">Inactive Suppliers</span>
+            <strong>{{ inactive_suppliers }}</strong>
+            <small>Not available for new purchases</small>
+        </div>
+    </div>
+
+    <section class="supplier-panel">
+        <div class="supplier-panel-heading">
+            <div>
+                <h2>Supplier Directory</h2>
+                <p>Search and manage your registered suppliers.</p>
+            </div>
+            <span class="supplier-record-count">{{ suppliers|length }} records</span>
+        </div>
+
+        <form method="get" class="supplier-filter-form">
+            <div class="supplier-filter-search">
+                <label for="supplier-search">Search suppliers</label>
+                <input
+                    id="supplier-search"
+                    type="text"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Name, contact person, phone or email"
+                >
+            </div>
+
+            <div class="supplier-filter-status">
+                <label for="supplier-status">Supplier status</label>
+                <select id="supplier-status" name="status">
+                    <option value="">All suppliers</option>
+                    <option value="active" {% if selected_status == "active" %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+
+            <div class="supplier-filter-actions">
+                <button type="submit" class="supplier-apply-button">Apply Filters</button>
+                <a href="{% url 'purchases:supplier_list' %}" class="supplier-reset-button">Reset</a>
+            </div>
+        </form>
+
+        <div class="supplier-table-wrap">
+            <table class="supplier-table">
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th>Contact Person</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Purchases</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for supplier in suppliers %}
+                    <tr>
+                        <td>
+                            <div class="supplier-name-cell">{{ supplier.name }}</div>
+                        </td>
+                        <td>{{ supplier.contact_person|default:"?" }}</td>
+                        <td>{{ supplier.phone|default:"?" }}</td>
+                        <td>{{ supplier.email|default:"?" }}</td>
+                        <td><span class="supplier-purchase-count">{{ supplier.purchase_count }}</span></td>
+                        <td>
+                            {% if supplier.is_active %}
+                                <span class="supplier-status-badge supplier-status-active">Active</span>
+                            {% else %}
+                                <span class="supplier-status-badge supplier-status-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a class="supplier-edit-button" href="{% url 'purchases:supplier_edit' supplier.pk %}">Edit</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="supplier-empty-state">
+                                <strong>No suppliers found</strong>
+                                <p>Try changing your search or filters, or register a new supplier.</p>
+                                <a href="{% url 'purchases:supplier_add' %}" class="supplier-primary-button">Add Supplier</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

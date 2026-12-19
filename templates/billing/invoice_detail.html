@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice {{ sale.invoice_number }} | Doctors Pharmacy{% endblock %}
+{% block page_heading %}Sales Invoice{% endblock %}
+
+{% block content %}
+<div class="invoice-page">
+    <div class="invoice-actions">
+        <a href="{% url 'billing:checkout' %}" class="invoice-back">? New Bill</a>
+        <button type="button" onclick="window.print()" class="invoice-print">
+            Print Invoice
+        </button>
+    </div>
+
+    <article class="invoice-paper">
+        <header class="invoice-header">
+            <div class="invoice-brand-mark">+</div>
+            <h1>Doctors Pharmacy</h1>
+            <p>Pharmacy Sales Invoice</p>
+        </header>
+
+        <div class="invoice-title-row">
+            <div>
+                <span class="invoice-label">INVOICE NUMBER</span>
+                <strong>{{ sale.invoice_number }}</strong>
+            </div>
+            <div class="invoice-status">{{ sale.get_status_display }}</div>
+        </div>
+
+        <div class="invoice-info">
+            <div>
+                <span class="invoice-label">DATE & TIME</span>
+                <strong>{{ sale.sold_at|date:"d M Y, h:i A" }}</strong>
+            </div>
+            <div>
+                <span class="invoice-label">CUSTOMER</span>
+                <strong>{{ sale.customer_name|default:"Walk-in Customer" }}</strong>
+                {% if sale.customer_phone %}
+                    <span>{{ sale.customer_phone }}</span>
+                {% endif %}
+            </div>
+            <div>
+                <span class="invoice-label">PROCESSED BY</span>
+                <strong>{{ sale.created_by.username }}</strong>
+            </div>
+        </div>
+
+        <div class="invoice-items-wrap">
+            <table class="invoice-items">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th class="invoice-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in sale.items.all %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.medicine_name }}</strong>
+                            <span>{{ item.unit_name }}</span>
+                        </td>
+                        <td>{{ item.quantity }}</td>
+                        <td>Rs. {{ item.unit_price|floatformat:2 }}</td>
+                        <td class="invoice-right">Rs. {{ item.line_total|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="invoice-calculations">
+            <div><span>Subtotal</span><strong>Rs. {{ sale.subtotal|floatformat:2 }}</strong></div>
+            <div><span>Discount</span><strong>Rs. {{ sale.discount|floatformat:2 }}</strong></div>
+            <div class="invoice-grand-total">
+                <span>Total Amount</span>
+                <strong>Rs. {{ sale.total_amount|floatformat:2 }}</strong>
+            </div>
+        </div>
+
+        <section class="invoice-payment-section">
+            <h2>Payment Details</h2>
+
+            {% if sale.payments.all %}
+                {% for payment in sale.payments.all %}
+                <div class="invoice-payment-row">
+                    <div>
+                        <strong>{{ payment.get_method_display }}</strong>
+                        {% if payment.reference_number %}
+                            <span>Reference: {{ payment.reference_number }}</span>
+                        {% endif %}
+                    </div>
+                    <strong>Rs. {{ payment.amount|floatformat:2 }}</strong>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="invoice-muted">No payment has been recorded yet.</p>
+            {% endif %}
+        </section>
+
+        <div class="invoice-balance">
+            <div><span>Amount Received</span><strong>Rs. {{ sale.amount_paid|floatformat:2 }}</strong></div>
+            <div><span>Balance Due</span><strong>Rs. {{ sale.balance_due|floatformat:2 }}</strong></div>
+        </div>
+
+        {% if sale.notes %}
+        <div class="invoice-notes">
+            <strong>Notes</strong>
+            <p>{{ sale.notes|linebreaksbr }}</p>
+        </div>
+        {% endif %}
+
+        <footer class="invoice-footer">
+            <strong>Thank you for choosing Doctors Pharmacy.</strong>
+            <p>Please keep this invoice for your records.</p>
+        </footer>
+    </article>
+
+    <section class="invoice-record-payment">
+        {% if payment_success %}
+            <div class="payment-alert payment-success">
+                Payment recorded successfully.
+            </div>
+        {% endif %}
+
+        {% if payment_error %}
+            <div class="payment-alert payment-error">
+                {{ payment_error }}
+            </div>
+        {% endif %}
+
+        {% if sale.status == "COMPLETED" and sale.balance_due > 0 %}
+            <div class="payment-form-card">
+                <h2>Record Additional Payment</h2>
+                <p>
+                    Outstanding balance:
+                    <strong>Rs. {{ sale.balance_due|floatformat:2 }}</strong>
+                </p>
+
+                <form method="post" action="{% url 'billing:record_payment' sale.pk %}">
+                    {% csrf_token %}
+
+                    <div class="payment-form-grid">
+                        <label>
+                            Payment Method
+                            <select name="method" required>
+                                {% for value, label in payment_methods %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+
+                        <label>
+                            Amount (Rs.)
+                            <input
+                                type="number"
+                                name="amount"
+                                min="0.01"
+                                max="{{ sale.balance_due }}"
+                                step="0.01"
+                                placeholder="Enter amount"
+                                required
+                            >
+                        </label>
+
+                        <label>
+                            Reference Number
+                            <input
+                                type="text"
+                                name="reference_number"
+                                maxlength="100"
+                                placeholder="Optional transaction reference"
+                            >
+                        </label>
+
+                        <label>
+                            Notes
+                            <input
+                                type="text"
+                                name="notes"
+                                maxlength="250"
+                                placeholder="Optional payment notes"
+                            >
+                        </label>
+                    </div>
+
+                    <button type="submit" class="payment-submit">
+                        Record Payment
+                    </button>
+                </form>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<style>
+.invoice-record-payment{max-width:720px;margin:22px auto}
+.payment-form-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px}
+.payment-form-card h2{font-size:16px;color:#123b36;margin:0 0 8px}
+.payment-form-card p{font-size:13px;color:#596966;margin:0 0 18px}
+.payment-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.payment-form-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#425451}
+.payment-form-grid input,.payment-form-grid select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #dce5e2;border-radius:8px;background:#fff;font:inherit;font-weight:400}
+.payment-submit{margin-top:18px;border:0;border-radius:8px;background:var(--primary);color:#fff;padding:11px 18px;font-weight:700;cursor:pointer}
+.payment-alert{max-width:720px;margin:0 auto 14px;padding:12px 15px;border-radius:8px;font-size:13px}
+.payment-success{background:#e8f7f3;color:#176d54}
+.payment-error{background:#fff0ed;color:#a33d2d}
+.invoice-page{max-width:850px;margin:0 auto}
+.invoice-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.invoice-back{color:var(--primary);font-size:13px;text-decoration:none;font-weight:700}
+.invoice-print{border:0;background:var(--primary);color:white;padding:11px 20px;border-radius:9px;font-weight:700;cursor:pointer}
+.invoice-paper{max-width:720px;margin:0 auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:42px 48px;box-shadow:0 10px 35px rgba(18,59,54,.07);color:#172b29}
+.invoice-header{text-align:center;padding-bottom:25px;border-bottom:1px dashed #dce5e2}
+.invoice-brand-mark{width:39px;height:39px;border-radius:12px;background:#123b36;color:#fff;display:grid;place-items:center;font-size:28px;font-weight:700;margin:0 auto 10px}
+.invoice-header h1{font-size:24px;margin:0;color:#123b36}
+.invoice-header p{font-size:12px;color:#7b8987;margin:5px 0 0}
+.invoice-title-row{display:flex;justify-content:space-between;align-items:center;padding:23px 0;border-bottom:1px solid #e7edeb}
+.invoice-title-row strong{display:block;font-size:17px;margin-top:5px}
+.invoice-label{display:block;font-size:9px;letter-spacing:.09em;color:#7b8987;font-weight:700}
+.invoice-status{font-size:10px;font-weight:700;padding:7px 11px;border-radius:20px;background:#e8f7f3;color:#176d54}
+.invoice-info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;padding:22px 0}
+.invoice-info strong,.invoice-info span:not(.invoice-label){display:block;font-size:11px;margin-top:6px}
+.invoice-items{width:100%;border-collapse:collapse}
+.invoice-items th{text-align:left;font-size:9px;color:#7b8987;text-transform:uppercase;letter-spacing:.05em;padding:12px 8px;border-bottom:1px solid #e7edeb}
+.invoice-items td{padding:13px 8px;border-bottom:1px solid #edf1ef;font-size:11px;vertical-align:top}
+.invoice-items td strong,.invoice-items td span{display:block}
+.invoice-items td span{font-size:10px;color:#7b8987;margin-top:4px}
+.invoice-right{text-align:right}
+.invoice-calculations{max-width:290px;margin:18px 0 20px auto}
+.invoice-calculations>div,.invoice-balance>div{display:flex;justify-content:space-between;gap:15px;padding:7px 0;font-size:11px}
+.invoice-calculations span,.invoice-balance span{color:#7b8987}
+.invoice-grand-total{border-top:1px solid #e7edeb;margin-top:7px;padding-top:13px!important;font-size:14px!important}
+.invoice-grand-total strong{color:#123b36;font-size:17px}
+.invoice-payment-section{border-top:1px solid #e7edeb;padding-top:18px}
+.invoice-payment-section h2{font-size:13px;margin:0 0 12px}
+.invoice-payment-row{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-bottom:1px solid #f0f3f2;font-size:11px}
+.invoice-payment-row span{display:block;font-size:10px;color:#7b8987;margin-top:4px}
+.invoice-muted{font-size:11px;color:#7b8987}
+.invoice-balance{margin-top:17px;padding:13px 15px;background:#f5f8f7;border-radius:9px}
+.invoice-balance>div:last-child strong{color:#123b36;font-size:14px}
+.invoice-notes{margin-top:18px;font-size:11px}
+.invoice-notes p{color:#596966}
+.invoice-footer{text-align:center;border-top:1px dashed #dce5e2;margin-top:27px;padding-top:20px}
+.invoice-footer strong{font-size:12px;color:#123b36}
+.invoice-footer p{font-size:10px;color:#7b8987;margin:6px 0 0}
+@media(max-width:600px){.invoice-paper{padding:25px 17px}.invoice-info{grid-template-columns:1fr 1fr}.invoice-info>div:last-child{grid-column:1/-1}}
+@media print{
+    @page{size:80mm auto;margin:4mm}
+    body{background:#fff!important}
+    .sidebar,.topbar,.invoice-actions,.invoice-record-payment{display:none!important}
+    .app-layout,.main-area,.page-content{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+    .invoice-page{width:100%!important;max-width:none!important;margin:0!important}
+    .invoice-paper{width:100%!important;max-width:none!important;margin:0!important;padding:2mm!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    .invoice-header h1{font-size:17px}
+    .invoice-header{padding-bottom:12px}
+    .invoice-title-row,.invoice-info{padding:12px 0}
+    .invoice-items th,.invoice-items td{padding:7px 3px;font-size:9px}
+    .invoice-items td span{font-size:8px}
+    .invoice-label{font-size:8px}
+    .invoice-info strong,.invoice-info span:not(.invoice-label){font-size:9px}
+    .invoice-calculations{margin-top:10px;margin-bottom:10px}
+    .invoice-payment-section{padding-top:10px}
+    .invoice-footer{margin-top:15px;padding-top:12px}
+}
+</style>
+{% endblock %}
+
+@media(max-width:600px){
+    .payment-form-grid{grid-template-columns:1fr}
+    .payment-form-card{padding:17px}
+}
